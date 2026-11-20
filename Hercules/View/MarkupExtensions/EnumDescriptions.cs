@@ -5,36 +5,16 @@ using System.Windows.Markup;
 
 namespace Hercules.Controls
 {
-    public class EnumDescriptions : MarkupExtension
+    public class EnumDescriptions(Type type) : MarkupExtension
     {
-        internal class EnumValue<T> where T : struct, Enum
+        private record EnumValue(object Value, string? Description)
         {
-            public T Value { get; }
-            public string? Description { get; }
-
-            public EnumValue(T val)
-            {
-                this.Value = val;
-                this.Description = val.AsString(EnumFormat.Description) ?? val.AsString(EnumFormat.Name);
-            }
-
             public override string? ToString() => Description;
-
-            public static implicit operator T(EnumValue<T> val) => val.Value;
-        }
-
-        private readonly Type type;
-        private readonly Type enumValueType;
-
-        public EnumDescriptions(Type type)
-        {
-            this.type = type;
-            this.enumValueType = typeof(EnumValue<>).MakeGenericType(type);
         }
 
         public override object ProvideValue(IServiceProvider serviceProvider)
         {
-            return Enum.GetValues(type).Cast<object>().Select(e => Activator.CreateInstance(enumValueType, e));
+            return Enums.GetMembers(type).Select(m => new EnumValue(m.Value, m.AsString(EnumFormat.Description, EnumFormat.Name)));
         }
     }
 }
